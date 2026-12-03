@@ -259,15 +259,11 @@
   #research-cards .rc-detail-label { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
   #research-cards .rc-detail-label h2 { margin:0; }
   #research-cards .rc-subtitle { font-size: 14px; margin-bottom: 4px; }
-  #research-cards .rc-archive-counts {
-    display: flex; flex-wrap: wrap; gap: 4px; padding: 1px 11px 10px;
+  #research-cards .rc-stage-heading {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px;
   }
-  #research-cards .rc-archive-actions {
-    display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    padding: 7px 10px; border-top: 1px solid var(--line); background: var(--rail);
-  }
-  #research-cards .rc-archive-actions button, #research-cards .rc-zip, #research-cards .rc-archive-back {
-    min-height: 41px; padding: 5px 7px; font-size: 12px;
+  #research-cards .rc-zip, #research-cards .rc-archive-back {
+    min-height:41px; padding:5px 7px; font-size:12px;
   }
   #research-cards .rc-zip { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
   #research-cards .rc-file-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin: 9px 0; }
@@ -341,7 +337,7 @@
     #research-cards .rc-frame { min-height: 640px; }
     #research-cards .rc-grid, #research-cards .rc-forum-list { gap: 15px; }
     #research-cards .rc-card-head, #research-cards .rc-forum-copy { padding-inline: 13px; }
-    #research-cards .rc-facts, #research-cards .rc-archive-counts { padding-inline: 13px; }
+    #research-cards .rc-facts { padding-inline: 13px; }
     #research-cards .rc-stage-head, #research-cards .rc-detail, #research-cards .rc-thread,
     #research-cards .rc-files, #research-cards .rc-file-tools { max-width: 790px; }
     #research-cards .rc-detail-content, #research-cards .rc-thread { padding: 18px; }
@@ -472,7 +468,7 @@
 <div id="research-cards" aria-label="园本教研 Web 交互原型">
   <header class="rc-top">
     <div class="rc-brand"><span class="rc-logo" aria-hidden="true">方</span>方桌云</div>
-    <div class="rc-crumb" data-part="crumb">园本教研 › 案例教研</div>
+    <div class="rc-crumb" data-part="crumb">园本教研 › 教研活动</div>
     <div class="rc-proto">交互原型 · 模拟数据</div>
   </header>
   <div class="rc-frame">
@@ -492,9 +488,8 @@
           园本教研<span class="rc-disclosure" aria-hidden="true">⌄</span>
         </button>
         <div class="rc-module-children" id="rc-nav-research">
-          <button type="button" class="cursor-interaction" data-nav="research">案例教研</button>
+          <button type="button" class="cursor-interaction" data-nav="research">教研活动</button>
           <button type="button" class="cursor-interaction" data-nav="forum">话题广场</button>
-          <button type="button" class="cursor-interaction" data-nav="archive">教研归档</button>
         </div>
       </div>
     </nav>
@@ -615,7 +610,6 @@
   let subjectId = null;
   let stage = 0;
   let substep = 0;
-  let archiveId = '';
   let fileKind = '';
   let activeTopicId = null;
   let forumQuery = '';
@@ -717,7 +711,7 @@
   function renderResearchList() {
     main.innerHTML = `
       <div class="rc-heading">
-        <h1>案例教研</h1>
+        <h1>教研活动</h1>
         <input type="search" class="rc-search" aria-label="搜索教研主题或主持人" placeholder="搜索主题或主持人">
       </div>
       <section class="rc-facets" aria-label="教研筛选">
@@ -849,6 +843,10 @@
     live.textContent = '模拟发布完成。已进入过程记录。';
   }
 
+  function subjectArchive(item) {
+    return item.current === 3 ? archives.find(pack => pack.subjectId === item.id) : undefined;
+  }
+
   function workflowSections(item) {
     const [, description, resources] = item.stages[stage];
     const copy = value => `<p class="rc-description">${value}</p>`;
@@ -863,7 +861,7 @@
         { name: '教研素材', body: resourceList(resources) || '<p class="rc-blank">暂无教研素材。</p>' }
       ];
     }
-    const archived = archives.find(pack => pack.subjectId === item.id);
+    const archived = subjectArchive(item);
     if (stage === 1) {
       const field = fieldFor(item);
       const editing = item.current === 1;
@@ -896,12 +894,9 @@
       sections.push({ name: '案例小结', status: completed ? '已完成' : '待完善', body: resourceList(item.stages[0][2]) });
     }
     sections.push({ name: '总结反思', status: completed ? '已完成' : '草稿', body: copy(description) + resourceList(resources) });
-    sections.push({
-      name: '会议归档', status: archived ? '已归档' : '待归档',
-      body: archived
-        ? copy(`归档时间 ${archived.when} · ${archived.files.length} 个文件`) + `<button type="button" class="rc-archive-back rc-inline cursor-interaction" data-archive="${archived.id}">查看归档文件 ›</button>` + zipLink(archived)
-        : copy('确认过程记录和教研总结后，可以生成归档。')
-    });
+    if (archived) {
+      sections.push({ key: 'archive', name: '教研归档', status: '已归档', body: archiveContents(archived) });
+    }
     return sections;
   }
 
@@ -928,11 +923,17 @@
     const sections = workflowSections(item);
     const currentStatus = stageState(item, stage);
     const section = sections[substep];
+    const archived = subjectArchive(item);
     const railLabel = stage === 0 ? (drafting ? '准备步骤' : '查看内容') : stage === 1 ? '记录内容' : '总结步骤';
     main.innerHTML = `
       <button type="button" class="rc-back cursor-interaction" data-action="research-list">← 返回教研列表</button>
-      <header class="rc-stage-head">${tags(item)}<h1>${drafting ? '创建教研主题' : escapeHtml(item.name)}</h1>
-        ${drafting ? '' : `<p class="rc-small">${escapeHtml(item.host)} · ${item.group} · ${escapeHtml(item.plan)} · ${item.participants} 人参与</p>`}
+      <header class="rc-stage-head rc-stage-heading">
+        <div>${tags(item)}<h1>${drafting ? '创建教研主题' : escapeHtml(item.name)}</h1>
+          ${drafting ? '' : `<p class="rc-small">${escapeHtml(item.host)} · ${item.group} · ${escapeHtml(item.plan)} · ${item.participants} 人参与</p>`}
+        </div>
+        ${archived && section.key !== 'archive'
+          ? '<button type="button" class="rc-primary cursor-interaction" data-action="view-subject-archive">查看教研归档</button>'
+          : ''}
       </header>
       <section class="rc-detail">
         <div class="rc-stage-nav" role="group" aria-label="切换当前教研的阶段">
@@ -977,6 +978,7 @@
     if (stageState(item, nextStage) === 'waiting') return;
     subjectId = id;
     stage = nextStage;
+    fileKind = '';
     substep = 0;
     confirmRecord = false;
     workflowMessage = '';
@@ -991,30 +993,6 @@
     return `<a class="rc-zip rc-inline cursor-interaction" download="${archive.zipName}" href="data:application/zip;base64,${archive.zip}">↓ 下载原始压缩包</a>`;
   }
 
-  function renderArchives() {
-    main.innerHTML = `
-      <div class="rc-heading"><h1>教研归档</h1></div>
-      <p class="rc-count rc-small">共 ${archives.length} 份归档</p>
-      <div class="rc-grid">${archives.map(archive => {
-        const item = findSubject(archive.subjectId);
-        return `<article class="rc-card rc-archive-card">
-          <button type="button" class="rc-card-open cursor-interaction" data-archive="${archive.id}" aria-label="查看归档 · ${item.name}">
-            <span class="rc-cover" data-cover="${item.cover}" aria-hidden="true"><span class="rc-state" data-state="done">已归档</span></span>
-            <span class="rc-card-head">${tags(item)}<span class="rc-titleline"><span class="rc-card-title">${item.name}</span></span>
-              <span class="rc-host rc-small">${item.host} · ${item.group}</span></span>
-          </button>
-          <dl class="rc-facts"><div><dt>归档时间</dt><dd>${archive.when}</dd></div></dl>
-          <div class="rc-archive-counts">${Object.entries(fileKinds).map(([kind, label]) => {
-            const quantity = archive.files.filter(file => file.kind === kind).length;
-            return quantity ? `<span class="rc-tag">${label} ${quantity}</span>` : '';
-          }).join('')}</div>
-          <div class="rc-archive-actions">
-            <button type="button" class="rc-inline cursor-interaction" data-archive="${archive.id}">查看归档 ›</button>${zipLink(archive)}
-          </div>
-        </article>`;
-      }).join('')}</div>`;
-  }
-
   function filePreview(file) {
     switch (file.kind) {
       case 'photo': return `<img class="rc-file-media" src="${file.preview}" alt="${file.name}" loading="lazy">`;
@@ -1024,19 +1002,14 @@
     }
   }
 
-  function renderArchiveFiles() {
-    const archive = archives.find(item => item.id === archiveId);
-    const item = findSubject(archive.subjectId);
+  function archiveContents(archive) {
     const files = archive.files.filter(file => !fileKind || file.kind === fileKind);
-    main.innerHTML = `
-      <button type="button" class="rc-back cursor-interaction" data-action="archives">← 返回教研归档</button>
-      <header class="rc-stage-head">
-        <span class="rc-state" data-state="done">已归档</span><h1>${item.name}</h1>
-        <p class="rc-small">归档于 ${archive.when} · ${archive.files.length} 个文件</p>
-        <div class="rc-file-header"><span class="rc-small">原始压缩包 · ${fileSize(archive.bytes)}</span>${zipLink(archive)}</div>
-      </header>
+    return `
+      <div class="rc-file-header">
+        <p class="rc-small">归档于 ${archive.when} · ${archive.files.length} 个文件 · ${fileSize(archive.bytes)}</p>
+        ${zipLink(archive)}
+      </div>
       <div class="rc-file-tools">
-        <h2>归档文件</h2>
         <div class="rc-switches" role="group" aria-label="归档文件类型">
           ${[['', '全部'], ...Object.entries(fileKinds)].map(([kind, label]) =>
             `<button type="button" class="cursor-interaction" data-file-kind="${kind}" aria-pressed="${kind === fileKind}">${label}</button>`).join('')}
@@ -1335,8 +1308,8 @@
   function render() {
     const page = libraryPage();
     const inLibrary = Object.hasOwn(libraryNames, page);
-    const selectedNav = inLibrary ? page : screen.startsWith('research') ? 'research' : screen.startsWith('archive') ? 'archive' : 'forum';
-    const navNames = { research:'案例教研', archive:'教研归档', forum:'话题广场', ...libraryNames };
+    const selectedNav = inLibrary ? page : screen.startsWith('research') ? 'research' : 'forum';
+    const navNames = { research:'教研活动', forum:'话题广场', ...libraryNames };
     const menu = activeMenuFor(selectedNav);
     setMenu(menu, true);
     root.querySelector('[data-part=crumb]').textContent = `${menu === 'reflection' ? '观察与反思' : '园本教研'} › ${navNames[selectedNav]}`;
@@ -1348,8 +1321,6 @@
     if (screen === 'research-stage') renderStage();
     if (screen === 'forum') renderForum();
     if (screen === 'new-topic') renderNewTopic();
-    if (screen === 'archive-list') renderArchives();
-    if (screen === 'archive-files') renderArchiveFiles();
     if (inLibrary) {
       if (screen.endsWith('-detail')) renderRecordDetail();
       else renderLibraryList();
@@ -1360,7 +1331,7 @@
     screen = nextScreen;
     render();
     const focusTarget = main.querySelector(focus || '.rc-back');
-    if (['research-stage', 'new-topic', 'archive-files'].includes(nextScreen)) {
+    if (['research-stage', 'new-topic'].includes(nextScreen)) {
       focusTarget?.scrollIntoView({ block: 'nearest' });
     }
     focusTarget?.focus({ preventScroll: true });
@@ -1370,7 +1341,7 @@
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.disabled || button.type === 'submit') return;
-    const { nav, research, stage: step, stageOnly, action, facet, value, forumView: view, topic, archive, fileKind: kind, substep: section } = button.dataset;
+    const { nav, research, stage: step, stageOnly, action, facet, value, forumView: view, topic, fileKind: kind, substep: section } = button.dataset;
     const { menu, libraryMode: mode, record, recordPage, createCase } = button.dataset;
     if (menu !== undefined) {
       setMenu(menu, button.getAttribute('aria-expanded') !== 'true');
@@ -1409,15 +1380,17 @@
     } else if (nav === 'forum') {
       activeTopicId = null;
       open('forum', '[data-action=new-topic]');
-    } else if (nav === 'archive' || action === 'archives') {
-      open('archive-list', `.rc-archive-card .rc-card-open[data-archive="${archiveId}"]`);
-    } else if (archive !== undefined) {
-      archiveId = archive;
+    } else if (action === 'view-subject-archive') {
+      const item = findSubject(subjectId);
+      if (!subjectArchive(item)) return;
+      stage = 2;
       fileKind = '';
-      open('archive-files');
+      substep = workflowSections(item).findIndex(section => section.key === 'archive');
+      renderStage();
+      main.querySelector('[data-substep][aria-pressed=true]').focus({ preventScroll: true });
     } else if (kind !== undefined) {
       fileKind = kind;
-      renderArchiveFiles();
+      renderStage();
       main.querySelector('[data-file-kind][aria-pressed=true]').focus({ preventScroll: true });
     } else if (facet !== undefined) {
       selections[facet] = value;
@@ -1453,6 +1426,7 @@
       openStage(item.id, 2);
     } else if (section !== undefined || action === 'next-draft') {
       substep = section === undefined ? substep + 1 : Number(section);
+      fileKind = '';
       confirmRecord = false;
       workflowMessage = '';
       renderStage();
