@@ -1163,9 +1163,11 @@
   ];
   const demoReports = [
     {id:'nov-teacher', name:'林老师 · 11月分析报告', period:'month', scope:'teacher', cover:'comm', meta:'2026年11月', text:'本月案例集中在幼儿合作、表达和教师介入的时机。后续可增加持续观察，关注不同活动中的迁移。', cases:['bridge-case','joint-case']},
+    {id:'nov-grade', name:'大班年级 · 11月分析报告', period:'month', scope:'grade', cover:'classroom', meta:'2026年11月', text:'大一班和大二班的案例都记录了幼儿在搭建活动中的协商与分工。后续可对照不同班级的材料投放和教师介入方式。', cases:['bridge-case','joint-case','slope-case']},
     {id:'nov-class', name:'大一班 · 11月分析报告', period:'month', scope:'class', cover:'classroom', meta:'2026年11月', text:'大一班在建构区出现了更多自主分工的片段。可继续记录角色变化，并追踪不同幼儿在协商中的参与程度。', cases:['bridge-case','joint-case']},
     {id:'nov-school', name:'全园 · 11月分析报告', period:'month', scope:'school', cover:'outside', meta:'2026年11月', text:'多个班级的案例呈现出开放材料对合作与探究的支持。可安排跨班交流，比较材料选择与活动持续时间。', cases:['bridge-case','slope-case','material-case']},
     {id:'term-teacher', name:'林老师 · 学期分析报告', period:'term', scope:'teacher', cover:'comm', meta:'2026–2027学年上学期', text:'阶段性整理了教师观察与回应的变化，提出继续采集幼儿主动协商的案例。', cases:['bridge-case','joint-case']},
+    {id:'term-grade', name:'大班年级 · 学期分析报告', period:'term', scope:'grade', cover:'classroom', meta:'2026–2027学年上学期', text:'汇总大班年级多班级的观察与案例，关注幼儿在建构游戏和混龄活动中自主协商与合作的变化。', cases:['bridge-case','joint-case','slope-case']},
     {id:'term-class', name:'大一班 · 学期分析报告', period:'term', scope:'class', cover:'classroom', meta:'2026–2027学年上学期', text:'汇集班级典型案例，从合作、表达和持续探究三个方面回看幼儿变化。', cases:['joint-case','bridge-case']},
     {id:'term-school', name:'全园 · 学期分析报告', period:'term', scope:'school', cover:'outside', meta:'2026–2027学年上学期', text:'对照各班案例，汇总幼儿参与和教师支持方面的共性发现。', cases:['bridge-case','slope-case','material-case']}
   ];
@@ -1176,9 +1178,9 @@
     sources:[['single','单次观察案例'],['merged','整合观察案例']],
     states:[['','全部状态'],['draft','未提交'],['submitted','已提交']],
     periods:[['month','月度盘点'],['term','学期盘点']],
-    scopes:[['teacher','教师报告'],['class','班级报告'],['school','园所报告']]
+    scopes:[['school','园所报告'],['grade','年级报告'],['class','班级报告'],['teacher','教师报告']]
   };
-  const library = {observation:'single', collection:'mine', source:'single', status:'', period:'month', reportScope:'teacher'};
+  const library = {observation:'single', collection:'mine', source:'single', status:'', period:'month', reportScope:'school'};
   const libraryQueries = {observations:'', reflections:'', reports:''};
   const trail = [];
   let recordId = '';
