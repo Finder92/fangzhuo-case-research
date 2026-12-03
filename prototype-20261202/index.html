@@ -461,6 +461,26 @@
     #research-cards .rc-record-head { grid-template-columns:1fr; }
     #research-cards .rc-record-head .rc-cover { max-height:135px; }
   }
+  #research-cards .rc-topic-section {
+    margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--rail);
+  }
+  #research-cards .rc-topic-section h2 { margin:0 0 5px; }
+  #research-cards .rc-topic-section h3 { font-size:13px; margin:10px 0 5px; }
+  #research-cards .rc-survey-form { display:grid; gap:8px; margin-top:8px; }
+  #research-cards .rc-survey-form legend { font-size:13px; font-weight:650; margin-bottom:4px; }
+  #research-cards .rc-survey-form fieldset { border:0; margin:0; padding:0; min-width:0; }
+  #research-cards .rc-survey-option {
+    display:flex; align-items:center; gap:6px; padding:6px 7px; min-height:35px;
+    border:1px solid var(--line); margin-bottom:4px; border-radius:6px; background:var(--surface);
+  }
+  #research-cards .rc-survey-option span { margin-inline-end:auto; overflow-wrap:anywhere; }
+  #research-cards .rc-survey-option small { color:var(--muted); white-space:nowrap; }
+  #research-cards .rc-survey-form textarea { width:100%; min-height:55px; }
+  #research-cards .rc-survey-form label:not(.rc-survey-option) { display:grid; gap:3px; font-size:13px; }
+  #research-cards .rc-survey-opinions { margin:4px 0 0; padding-inline-start:20px; font-size:13px; color:var(--muted); }
+  #research-cards .rc-survey-compose { display:grid; gap:9px; border-top:1px solid var(--line); padding-top:10px; }
+  #research-cards .rc-topic-summary details { margin-top:7px; }
+  #research-cards .rc-topic-summary [data-action=prepare-from-summary] { margin-top:7px; min-height:33px; }
   @media (prefers-reduced-motion: reduce) { #research-cards .rc-card { transition: none; } }
 </style>
 
@@ -580,6 +600,23 @@
   const fileKinds = { photo: '图片', video: '视频', audio: '音频', doc: '文档' };
   const topics = [
     {
+      id: 'outdoor-poll', title: '户外自主游戏教研前，老师最想讨论什么？', subjectId: null,
+      host: '我', postedAt: '2026-12-03T09:05:00+08:00', lastReplyAt: '2026-12-03T09:25:00+08:00',
+      text: '准备发起一次户外自主游戏教研，请各班先说说遇到的难点。',
+      replies: [],
+      summary: '已有老师提到排队等候和器材分配。建议先把“如何缩短等候时间”作为教研议题，准备时请各班带一段现场观察。',
+      poll: {
+        question: '你最希望这次教研先解决哪个问题？',
+        options: ['排队等候时间长', '分组与器材安排', '安全提醒与教师介入'],
+        prompt: '可以补充一段发生在你们班的真实场景',
+        answers: [
+          {name:'林老师', choice:0, text:'每轮只有两辆小车，等候的孩子容易离开活动。'},
+          {name:'许老师', choice:1, text:'不同班选择同一个区域时，器材不够用。'},
+          {name:'陈老师', choice:0, text:'教师示范结束后，队伍还要等较长时间。'}
+        ]
+      }
+    },
+    {
       id: 'intervene', title: '老师什么时候介入自主游戏？', subjectId: 'play', host: '林老师', postedAt: '2026-12-02T09:30:00+08:00', lastReplyAt: '2026-12-02T14:18:00+08:00',
       text: '看到孩子们都想用同一堆积木时，老师可以先观察哪些信号？欢迎写下班里的真实片段。',
       replies: [
@@ -592,6 +629,7 @@
     {
       id: 'transition', title: '午睡前的过渡环节还能怎么安排？', subjectId: null, host: '周老师', postedAt: '2026-12-02T11:40:00+08:00', lastReplyAt: '2026-12-02T12:50:00+08:00',
       text: '最近小班午睡前等待时间比较长，想收集老师们试过的小活动和安排方式。',
+      summary: '先试行等候区自选绘本，下周观察等候时长和幼儿自主选择的情况。',
       replies: [['许老师', '我们把绘本篮放在等候区，幼儿可以自己选书，也可以跟同伴一起看。']]
     },
     {
@@ -780,7 +818,8 @@
     return [
       { name: '教研素材', body:
           '<div class="rc-draft-block"><h3>关联案例</h3><p class="rc-description">这场专题教研暂未关联案例。</p></div>'
-          + '<div class="rc-draft-block"><h3>教研素材</h3>' + resourceList(item.stages[0][2]) + '</div>' },
+          + '<div class="rc-draft-block"><h3>教研素材</h3>' + resourceList(item.stages[0][2]) + '</div>'
+          + (item.sourceTopic ? `<button type="button" class="rc-archive-back rc-inline cursor-interaction" data-return-topic="${item.sourceTopic}">查看来源话题 ›</button>` : '') },
       { name: '主题目标', body: fields([
         formField('title', '教研主题', draft.title),
         `<label>参与范围<select class="rc-input" data-draft-key="scope">
@@ -1022,6 +1061,73 @@
         </details>`).join('')}</div>` : '<p class="rc-blank" role="status">该归档没有这类文件。</p>'}`;
   }
 
+  function pollContent(topic) {
+    const poll = topic.poll;
+    if (!poll) return '';
+    const mine = poll.answers.find(answer => answer.mine);
+    const opinions = poll.answers.filter(answer => answer.text);
+    return `<section class="rc-topic-section" aria-label="意见征集">
+      <h2>意见征集 <span class="rc-small" data-part="poll-total">${poll.answers.length} 人参与</span></h2>
+      <form class="rc-survey-form" data-form="poll" data-topic-id="${topic.id}">
+        <fieldset><legend>${escapeHtml(poll.question)}</legend>
+          ${poll.options.map((option, index) => `<label class="rc-survey-option">
+            <input type="radio" name="choice" value="${index}" required ${mine?.choice === index ? 'checked' : ''}>
+            <span>${escapeHtml(option)}</span><small>${poll.answers.filter(answer => answer.choice === index).length} 人</small>
+          </label>`).join('')}
+        </fieldset>
+        <label>${escapeHtml(poll.prompt)}（选填）<textarea name="text" class="rc-input" maxlength="250">${escapeHtml(mine?.text || '')}</textarea></label>
+        <div><button class="rc-primary cursor-interaction" type="submit">${mine ? '更新我的意见' : '提交意见'}</button></div>
+      </form>
+      ${opinions.length ? `<h3>补充意见</h3><ul class="rc-survey-opinions">
+        ${opinions.map(answer => `<li>${escapeHtml(answer.name)} · ${escapeHtml(answer.text)}</li>`).join('')}
+      </ul>` : ''}
+    </section>`;
+  }
+
+  function topicSummary(topic) {
+    if (!topic.summary && topic.host !== '我') return '';
+    return `<section class="rc-topic-section rc-topic-summary" aria-label="阶段小结">
+      <h2>阶段小结</h2>
+      ${topic.summary ? `<p class="rc-description" data-part="topic-summary">${escapeHtml(topic.summary)}</p>` : '<p class="rc-small">还未填写小结。</p>'}
+      ${topic.host === '我' ? `<details>
+        <summary class="cursor-interaction">${topic.summary ? '编辑小结' : '填写小结'}</summary>
+        <form class="rc-survey-form" data-form="summary" data-topic-id="${topic.id}">
+          <label>主要发现、不同意见与下一步<textarea class="rc-input" name="text" maxlength="500" required>${escapeHtml(topic.summary || '')}</textarea></label>
+          <div><button class="rc-primary cursor-interaction" type="submit">保存小结</button></div>
+        </form>
+      </details>` : ''}
+      ${topic.summary ? '<button class="rc-inline cursor-interaction" type="button" data-action="prepare-from-summary">引用小结，准备教研 ›</button>' : ''}
+    </section>`;
+  }
+
+  function prepareFromSummary(topic) {
+    if (!topic?.summary) return;
+    const id = 'draft-from-' + topic.id;
+    let item = findSubject(id);
+    if (!item) {
+      item = {
+        id, name: topic.title, cover: findSubject(topic.subjectId)?.cover || 'default',
+        host:'我', group:'待确定', scope:'小组教研', type:'专题教研', plan:'',
+        updated:'刚刚', participants:0, current:0, sourceTopic:topic.id,
+        stages:[
+          ['教研目标', '', [['阶段小结 · ' + escapeHtml(topic.title), escapeHtml(topic.summary)]]],
+          ['现场记录', '', []], ['总结反思', '', []]
+        ]
+      };
+      meetingPlaces[id] = '';
+      subjects.unshift(item);
+      draftFor(item).plan = '';
+    }
+    openStage(id, 0);
+  }
+
+  function returnToTopic(id) {
+    activeTopicId = id;
+    forumQuery = '';
+    forumView = 'all';
+    open('forum', '[data-action=topic-list]');
+  }
+
   function thread(topic) {
     const linkedSubject = findSubject(topic.subjectId);
     return `
@@ -1035,6 +1141,8 @@
             : '<span class="rc-relation">独立话题</span>'}
         </div>
         <p class="rc-description">${escapeHtml(topic.text)}</p>
+        ${pollContent(topic)}
+        ${topicSummary(topic)}
         <h2>${topic.replies.length} 条回复</h2>
         ${topic.replies.map(([name, text]) => `<div class="rc-reply"><div class="rc-reply-meta"><span class="rc-avatar" aria-hidden="true">${name[0]}</span><strong>${name}</strong></div><p class="rc-description">${escapeHtml(text)}</p></div>`).join('')}
         <form class="rc-reply-form" data-form="reply" data-topic-id="${topic.id}">
@@ -1068,12 +1176,12 @@
       <div class="rc-forum-list" role="group" aria-label="话题列表">${matched.map(topic => {
         const link = findSubject(topic.subjectId);
         return `<button type="button" class="rc-forum-item cursor-interaction" data-topic="${topic.id}" aria-pressed="${topic === selected}">
-          <span class="rc-cover rc-topic-cover" data-cover="${link?.cover || 'default'}" aria-hidden="true"></span>
+          <span class="rc-cover rc-topic-cover" data-cover="${link?.cover || 'default'}">${topic.poll ? '<span class="rc-state">征集意见</span>' : ''}</span>
           <span class="rc-forum-copy">
             <strong>${escapeHtml(topic.title)}</strong>
             <span class="rc-excerpt">${escapeHtml(topic.text)}</span>
             <span class="rc-relation" data-related="${Boolean(link)}">${link ? `关联 · ${escapeHtml(link.name)}` : '独立话题'}</span>
-            <span class="rc-forum-meta"><span>${topic.host} · ${topicListDate(topic)}</span><span>${topic.replies.length} 条回复</span></span>
+            <span class="rc-forum-meta"><span>${topic.host} · ${topicListDate(topic)}</span><span>${topic.poll ? topic.poll.answers.length + ' 人参与' : topic.replies.length + ' 条回复'}</span></span>
           </span>
         </button>`;
       }).join('')}</div>
@@ -1109,8 +1217,17 @@
       <button type="button" class="rc-back cursor-interaction" data-action="forum">← 返回话题广场</button>
       <div class="rc-heading"><h1>发起话题</h1></div>
       <form class="rc-form" data-form="new-topic">
+        <label>发帖方式<select name="kind" class="rc-input" data-part="topic-kind">
+          <option value="discussion">普通讨论</option><option value="poll">征集意见</option>
+        </select></label>
         <label>话题标题<input name="title" class="rc-input" maxlength="60" required></label>
         <label>话题内容<textarea name="text" class="rc-input" maxlength="500" required></textarea></label>
+        <div class="rc-survey-compose" data-part="survey-compose" hidden>
+          <label>选择题（单选）<input name="question" class="rc-input" maxlength="80" required disabled></label>
+          <label>选项<textarea name="options" class="rc-input" maxlength="250" placeholder="每行一个选项，填写 2–6 个" required disabled></textarea></label>
+          <label>开放题<input name="prompt" class="rc-input" maxlength="80" value="你还有什么想补充的？" required disabled></label>
+          <p class="rc-small" data-part="survey-error" role="status" hidden>请填写 2–6 个不同的选项，每行一个。</p>
+        </div>
         <label>关联教研（选填）<select name="subjectId" class="rc-input">
           <option value="">不关联教研</option>
           ${subjects.map(item => `<option value="${item.id}" >${escapeHtml(item.name)}</option>`).join('')}
@@ -1342,7 +1459,7 @@
     const button = event.target.closest('button');
     if (!button || button.disabled || button.type === 'submit') return;
     const { nav, research, stage: step, stageOnly, action, facet, value, forumView: view, topic, fileKind: kind, substep: section } = button.dataset;
-    const { menu, libraryMode: mode, record, recordPage, createCase } = button.dataset;
+    const { menu, libraryMode: mode, record, recordPage, createCase, returnTopic } = button.dataset;
     if (menu !== undefined) {
       setMenu(menu, button.getAttribute('aria-expanded') !== 'true');
     } else if (nav && Object.hasOwn(libraryNames, nav)) {
@@ -1431,6 +1548,10 @@
       workflowMessage = '';
       renderStage();
       main.querySelector('[data-substep][aria-pressed=true]').focus({ preventScroll: true });
+    } else if (action === 'prepare-from-summary') {
+      prepareFromSummary(topics.find(item => item.id === activeTopicId));
+    } else if (returnTopic !== undefined) {
+      returnToTopic(returnTopic);
     } else if (topic !== undefined) {
       activeTopicId = topic;
       renderForumContent();
@@ -1474,7 +1595,11 @@
 
   main.addEventListener('change', event => {
     const { part } = event.target.dataset;
-    if (part === 'case-status') {
+    if (part === 'topic-kind') {
+      const fields = main.querySelector('[data-part=survey-compose]');
+      fields.hidden = event.target.value !== 'poll';
+      fields.querySelectorAll('input,textarea').forEach(field => { field.disabled = fields.hidden; });
+    } else if (part === 'case-status') {
       library.status = event.target.value;
       renderLibraryResults();
     } else if (part === 'forum-sort') {
@@ -1491,13 +1616,34 @@
     event.preventDefault();
     const form = event.target;
     const values = new FormData(form);
-    const text = values.get('text').trim();
-    if (!text) {
+    const text = (values.get('text') || '').trim();
+    const kind = form.dataset.form;
+    if (!text && kind !== 'poll') {
       form.elements.text.focus();
       live.textContent = '请填写内容';
       return;
     }
-    if (form.dataset.form === 'reply') {
+    if (kind === 'poll' || kind === 'summary') {
+      const topic = topics.find(item => item.id === form.dataset.topicId);
+      if (kind === 'summary') {
+        if (topic.host !== '我') return;
+        topic.summary = text;
+      } else {
+        const selected = values.get('choice');
+        const choice = Number(selected);
+        if (!topic.poll || selected === null || !Number.isInteger(choice) || choice < 0 || choice >= topic.poll.options.length) return;
+        const response = {name:'我', mine:true, choice, text};
+        const prior = topic.poll.answers.findIndex(answer => answer.mine);
+        if (prior >= 0) topic.poll.answers[prior] = response;
+        else topic.poll.answers.push(response);
+        topic.lastReplyAt = new Date().toISOString();
+      }
+      activeTopicId = topic.id;
+      renderForumContent();
+      live.textContent = kind === 'poll' ? '意见已记录' : '小结已保存';
+      return;
+    }
+    if (kind === 'reply') {
       const topic = topics.find(item => item.id === form.dataset.topicId);
       topic.replies.push(['我', text]);
       topic.lastReplyAt = new Date().toISOString();
@@ -1513,11 +1659,27 @@
       live.textContent = '请填写话题标题';
       return;
     }
+    let poll;
+    if (values.get('kind') === 'poll') {
+      const options = [...new Set(values.get('options').split(/\r?\n/).map(value => value.trim()).filter(Boolean))];
+      if (options.length < 2 || options.length > 6) {
+        form.querySelector('[data-part=survey-error]').hidden = false;
+        form.elements.options.focus();
+        return;
+      }
+      const question = values.get('question').trim();
+      const prompt = values.get('prompt').trim();
+      if (!question || !prompt) {
+        form.elements[question ? 'prompt' : 'question'].focus();
+        return;
+      }
+      poll = {question, options, prompt, answers:[]};
+    }
     const linkedSubject = findSubject(values.get('subjectId'));
     activeTopicId = 'new-' + topics.length;
     topics.unshift({
       id: activeTopicId, title, text, subjectId: linkedSubject?.id || null, host: '我',
-      postedAt: new Date().toISOString(), lastReplyAt: null, replies: []
+      postedAt: new Date().toISOString(), lastReplyAt: null, replies: [], poll
     });
     forumQuery = '';
     forumView = linkedSubject ? 'linked' : 'standalone';
